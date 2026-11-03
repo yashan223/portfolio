@@ -21,7 +21,7 @@ const categories = [
 
 export function Skills() {
   return (
-    <section id="skills" className="relative px-4 py-24">
+    <section id="skills" className="relative scroll-mt-28 px-4 py-24">
       <div className="mx-auto max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -31,9 +31,7 @@ export function Skills() {
           className="mb-12"
         >
           <h2 className="text-sm font-medium uppercase tracking-widest text-primary">Skills</h2>
-          <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Tools I work with
-          </h3>
+          <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Tools I work with</h3>
         </motion.div>
 
         <div className="grid gap-6 md:grid-cols-3">

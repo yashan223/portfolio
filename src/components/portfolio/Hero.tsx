@@ -15,7 +15,6 @@ export function Hero() {
           "radial-gradient(ellipse 60% 40% at 50% 0%, oklch(1 0 0 / 0.04), transparent 70%)",
       }}
     >
-      {/* Ambient background lighting */}
       <div className="pointer-events-none absolute inset-0 z-0">
         <div className="hero-aurora hero-aurora--one" />
         <div className="hero-aurora hero-aurora--two" />
@@ -23,9 +22,7 @@ export function Hero() {
       </div>
 
       <div className="relative z-20 mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-        {/* Left Column: Executive Header & Bio */}
         <div className="text-center lg:text-left">
-          {/* Main Title */}
           <motion.h1
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
@@ -35,7 +32,6 @@ export function Hero() {
             Yashan Perera
           </motion.h1>
 
-          {/* Role Subtitle */}
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -45,17 +41,18 @@ export function Hero() {
             DevOps & Cloud Engineer
           </motion.p>
 
-          {/* Description */}
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
             className="mx-auto mt-4 max-w-2xl text-base text-zinc-400 sm:text-lg lg:mx-0 leading-relaxed"
           >
-            Motivated and hardworking individual with a positive attitude and a willingness to learn. I am a responsible and adaptable person who enjoys working with others and developing new skills. I am eager to gain experience and contribute positively to a professional team.
+            Motivated and hardworking individual with a positive attitude and a willingness to
+            learn. I am a responsible and adaptable person who enjoys working with others and
+            developing new skills. I am eager to gain experience and contribute positively to a
+            professional team.
           </motion.p>
 
-          {/* Action CTA Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -138,19 +135,15 @@ export function Hero() {
           </motion.div>
         </div>
 
-        {/* Right Column: Unified Executive Profile & Live Spotify Card */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.25 }}
           className="relative mx-auto flex w-full max-w-xs lg:max-w-sm flex-col gap-3 lg:ml-auto"
         >
-          {/* Profile Photo Card */}
           <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/40 p-2 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:border-white/25">
-            {/* Background Glow */}
             <div className="pointer-events-none absolute -top-16 -right-16 h-36 w-36 rounded-full bg-cyan-500/10 blur-3xl" />
 
-            {/* Profile Photo */}
             <div className="relative mx-auto w-full overflow-hidden rounded-xl shadow-lg">
               <img
                 src={profilePhotoUrl}
@@ -162,7 +155,6 @@ export function Hero() {
             </div>
           </div>
 
-          {/* Standalone Spotify Activity Card */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}

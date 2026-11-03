@@ -1,6 +1,7 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { SmoothScroll } from "@/components/portfolio/SmoothScroll";
 
 import appCss from "../styles.css?url";
 import portfolioIcon from "../icon.ico?url";
@@ -82,5 +83,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  return <Outlet />;
+  return (
+    <SmoothScroll>
+      <Outlet />
+    </SmoothScroll>
+  );
 }

@@ -102,7 +102,7 @@ export function Projects() {
   }, [repos, language, sort, showAllRepos]);
 
   return (
-    <section id="projects" className="relative px-4 py-24">
+    <section id="projects" className="relative scroll-mt-28 px-4 py-24">
       <div className="mx-auto max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -113,9 +113,7 @@ export function Projects() {
         >
           <div>
             <h2 className="text-sm font-medium uppercase tracking-widest text-primary">Projects</h2>
-            <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              Live from GitHub
-            </h3>
+            <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Live from GitHub</h3>
             <p className="mt-3 text-muted-foreground">
               Pulled directly from{" "}
               <a

@@ -4,10 +4,18 @@ import { Navbar } from "@/components/portfolio/Navbar";
 import { Hero } from "@/components/portfolio/Hero";
 
 const ColorBends = React.lazy(() => import("@/components/portfolio/ColorBends"));
-const Projects = React.lazy(() => import("@/components/portfolio/Projects").then((m) => ({ default: m.Projects })));
-const Skills = React.lazy(() => import("@/components/portfolio/Skills").then((m) => ({ default: m.Skills })));
-const Contact = React.lazy(() => import("@/components/portfolio/Contact").then((m) => ({ default: m.Contact })));
-const Footer = React.lazy(() => import("@/components/portfolio/Footer").then((m) => ({ default: m.Footer })));
+const Projects = React.lazy(() =>
+  import("@/components/portfolio/Projects").then((m) => ({ default: m.Projects })),
+);
+const Skills = React.lazy(() =>
+  import("@/components/portfolio/Skills").then((m) => ({ default: m.Skills })),
+);
+const Contact = React.lazy(() =>
+  import("@/components/portfolio/Contact").then((m) => ({ default: m.Contact })),
+);
+const Footer = React.lazy(() =>
+  import("@/components/portfolio/Footer").then((m) => ({ default: m.Footer })),
+);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -15,13 +23,13 @@ export const Route = createFileRoute("/")({
       { title: "Yashan Perera - DevOps Engineer" },
       {
         name: "description",
-        content:
-          "Portfolio of Yashan Perera — student and DevOps engineer.",
+        content: "Portfolio of Yashan Perera — student and DevOps engineer.",
       },
       { property: "og:title", content: "Yashan Perera -DevOps Engineer" },
       {
         property: "og:description",
-        content: "Student on the path to becoming a DevOps engineer, sharing projects, skills, and learning progress.",
+        content:
+          "Student on the path to becoming a DevOps engineer, sharing projects, skills, and learning progress.",
       },
     ],
   }),
@@ -31,7 +39,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground antialiased">
-      <div 
+      <div
         className="pointer-events-none fixed top-0 left-0 z-0 w-full opacity-80"
         style={{ height: "100lvh", minHeight: "100vh" }}
       >
@@ -54,8 +62,7 @@ function Index() {
           />
         </Suspense>
       </div>
-      {/* Subtle global ambient lighting to prevent the lower sections from being pitch black */}
-      <div 
+      <div
         className="pointer-events-none fixed top-0 left-0 z-0 w-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/[0.03] via-background to-background"
         style={{ height: "100lvh", minHeight: "100vh" }}
       />
