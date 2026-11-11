@@ -2,7 +2,6 @@ import { motion } from "framer-motion";
 import { ArrowRight, Download, Github, Linkedin, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-import { SpotifyActivity } from "./SpotifyActivity";
 import profilePhotoUrl from "../../pfp/image.jpg";
 
 export function Hero() {
@@ -154,15 +153,6 @@ export function Hero() {
               />
             </div>
           </div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="w-full"
-          >
-            <SpotifyActivity />
-          </motion.div>
         </motion.div>
       </div>
     </section>
