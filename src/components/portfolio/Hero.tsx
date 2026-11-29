@@ -81,12 +81,12 @@ export function Hero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
-          className="flex flex-wrap items-center justify-center gap-3.5 lg:col-start-1 lg:row-start-2 lg:justify-start"
+          className="grid grid-cols-2 items-center gap-3.5 lg:col-start-1 lg:row-start-2 lg:flex lg:flex-wrap lg:justify-start"
         >
           <Button
             asChild
             size="lg"
-            className="group rounded-full bg-white text-black hover:bg-zinc-200 font-semibold px-6"
+            className="group w-full rounded-full bg-white text-black hover:bg-zinc-200 font-semibold px-4 lg:w-auto lg:px-6"
           >
             <a href="#projects">
               View Projects
@@ -98,7 +98,7 @@ export function Hero() {
             asChild
             size="lg"
             variant="outline"
-            className="group rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white px-6"
+            className="group w-full rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white px-4 lg:w-auto lg:px-6"
           >
             <a
               href="/YashanPereraCV.pdf"
@@ -115,7 +115,7 @@ export function Hero() {
             asChild
             size="lg"
             variant="outline"
-            className="rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white px-6"
+            className="w-full rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white px-4 lg:w-auto lg:px-6"
           >
             <a href="#contact">
               <Mail className="mr-1.5 h-4 w-4" />
@@ -123,7 +123,7 @@ export function Hero() {
             </a>
           </Button>
 
-          <div className="flex items-center gap-2 pl-1">
+          <div className="flex items-center justify-center gap-2 lg:justify-start lg:pl-1">
             <Button
               asChild
               size="icon"
