@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 html {
+  /* Scales every rem-based size in the app (text, spacing, icons, radii).
+     106.25% = 17px, up from the 16px default. */
+  font-size: 106.25%;
   color-scheme: dark;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;

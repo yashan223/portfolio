@@ -25,7 +25,7 @@ export function Navbar() {
         >
           <nav
             aria-label="Primary"
-            className="flex w-full items-center justify-between gap-2 text-[11px] sm:text-xs md:gap-7 md:text-sm"
+            className="flex w-full items-center justify-between gap-2 text-xs md:gap-7 md:text-sm"
           >
             {links.map((l) => (
               <a
