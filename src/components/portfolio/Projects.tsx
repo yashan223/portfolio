@@ -25,6 +25,29 @@ interface Repo {
 
 type SortKey = "stars" | "latest";
 
+const API = "https://api.github.com";
+
+const GITHUB_USER = "yashan223";
+
+/**
+ * Mirrors the repos pinned on https://github.com/yashan223, in the same order as
+ * the profile. GitHub's REST API does not expose pinned items (only the GraphQL
+ * API does, and that needs a token), so this list is maintained by hand — update
+ * it whenever the pins on the profile change.
+ *
+ * Entries are `owner/repo` rather than bare names because pins may point at repos
+ * owned by another account (see `xoxod33p/ci-cd`), which a
+ * `GET /users/{user}/repos` listing can never return.
+ */
+const PINNED_REPOS = [
+  "yashan223/todayevents",
+  "yashan223/media-server-stack",
+  "yashan223/ceylon-hosting",
+  "xoxod33p/ci-cd",
+  "yashan223/mail-server-stack",
+  "yashan223/PaaSbyDeep",
+];
+
 const langColors: Record<string, string> = {
   TypeScript: "oklch(0.7 0.13 235)",
   JavaScript: "oklch(0.85 0.16 90)",
@@ -44,54 +67,114 @@ function langColor(lang: string | null) {
   return langColors[lang] ?? "oklch(0.7 0.12 200)";
 }
 
+interface ViewState {
+  status: "idle" | "loading" | "ready" | "error";
+  repos: Repo[];
+  failed: string[];
+  error: string | null;
+}
+
+const idle: ViewState = { status: "idle", repos: [], failed: [], error: null };
+
+/**
+ * Fetches each pinned repo individually so the result keeps the profile's pin
+ * order, which is not derivable from any repo field (notably not `updated_at`).
+ * A pin that 404s or was made private is dropped rather than failing the whole
+ * section, and its name is reported back so the UI can say so.
+ */
+async function fetchPinned(signal: AbortSignal): Promise<Pick<ViewState, "repos" | "failed">> {
+  const results = await Promise.allSettled(
+    PINNED_REPOS.map(async (full) => {
+      const res = await fetch(`${API}/repos/${full}`, { signal });
+      if (!res.ok) throw new Error(`${full} (HTTP ${res.status})`);
+      return (await res.json()) as Repo;
+    }),
+  );
+
+  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+
+  const repos: Repo[] = [];
+  const failed: string[] = [];
+  results.forEach((result, i) => {
+    if (result.status === "fulfilled") repos.push(result.value);
+    else failed.push(PINNED_REPOS[i]);
+  });
+
+  if (repos.length === 0) {
+    throw new Error("Couldn't load any pinned repositories from GitHub");
+  }
+
+  return { repos, failed };
+}
+
 export function Projects() {
-  const [repos, setRepos] = useState<Repo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<ViewState>({ ...idle, status: "loading" });
+  const [all, setAll] = useState<ViewState>(idle);
   const [sort, setSort] = useState<SortKey>("latest");
   const [showAllRepos, setShowAllRepos] = useState(false);
 
+  // The pinned list is the default view, so it loads up front.
   useEffect(() => {
     const ctrl = new AbortController();
-    setLoading(true);
-    setError(null);
 
-    fetch("https://api.github.com/users/yashan223/repos?per_page=100", { signal: ctrl.signal })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`GitHub API responded ${r.status}`);
-        return (await r.json()) as Repo[];
-      })
-      .then((data) => {
-        setRepos(data.filter((r) => !r.fork));
-      })
+    fetchPinned(ctrl.signal)
+      .then(({ repos, failed }) => setPinned({ status: "ready", repos, failed, error: null }))
       .catch((e: unknown) => {
-        if ((e as { name?: string }).name === "AbortError") return;
-        setError(e instanceof Error ? e.message : "Failed to load repos");
-      })
-      .finally(() => setLoading(false));
+        if (ctrl.signal.aborted) return;
+        setPinned({
+          status: "error",
+          repos: [],
+          failed: [],
+          error: e instanceof Error ? e.message : "Failed to load pinned repos",
+        });
+      });
 
     return () => ctrl.abort();
   }, []);
 
-  const filtered = useMemo(() => {
-    let list = repos;
-    if (!showAllRepos) {
-      const PINNED_REPOS = [
-        "xona-pos",
-        "todayevents",
-        "media-server-stack",
-        "guid-blocker",
-        "game-log-server",
-        "mail-server-stack",
-      ];
-      list = list.filter((r) => PINNED_REPOS.includes(r.name));
-    }
-    list = [...list].sort((a, b) => {
+  // The full repo list is only fetched the first time it is asked for.
+  useEffect(() => {
+    if (!showAllRepos || all.status !== "idle") return;
+
+    const ctrl = new AbortController();
+    setAll({ ...idle, status: "loading" });
+
+    fetch(`${API}/users/${GITHUB_USER}/repos?per_page=100`, { signal: ctrl.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`GitHub API responded ${r.status}`);
+        return (await r.json()) as Repo[];
+      })
+      .then((data) =>
+        setAll({ status: "ready", repos: data.filter((r) => !r.fork), failed: [], error: null }),
+      )
+      .catch((e: unknown) => {
+        if (ctrl.signal.aborted) return;
+        setAll({
+          status: "error",
+          repos: [],
+          failed: [],
+          error: e instanceof Error ? e.message : "Failed to load repos",
+        });
+      });
+
+    return () => ctrl.abort();
+  }, [showAllRepos, all.status]);
+
+  const active = showAllRepos ? all : pinned;
+  // "idle" only occurs in the frame after switching to the all-repos view, before its
+  // effect starts the request. Treating it as loading avoids a one-frame flash of the
+  // empty state.
+  const loading = active.status === "loading" || active.status === "idle";
+  const error = active.status === "error" ? active.error : null;
+
+  const visible = useMemo(() => {
+    // Pinned view keeps the profile's pin order, so the sort control is not applied.
+    if (!showAllRepos) return pinned.repos;
+    return [...all.repos].sort((a, b) => {
       if (sort === "stars") return b.stargazers_count - a.stargazers_count;
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
-    return list;
-  }, [repos, sort, showAllRepos]);
+  }, [showAllRepos, pinned.repos, all.repos, sort]);
 
   return (
     <section id="projects" className="relative scroll-mt-28 px-4 py-24">
@@ -107,14 +190,14 @@ export function Projects() {
             <h2 className="text-sm font-medium uppercase tracking-widest text-primary">Projects</h2>
             <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Live from GitHub</h3>
             <p className="mt-3 text-muted-foreground">
-              Pulled directly from{" "}
+              {showAllRepos ? "Every public repo from " : "Pinned projects from "}
               <a
-                href="https://github.com/yashan223"
+                href={`https://github.com/${GITHUB_USER}`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-foreground underline-offset-4 hover:underline"
               >
-                @yashan223
+                @{GITHUB_USER}
               </a>
               .
             </p>
@@ -128,15 +211,17 @@ export function Projects() {
             >
               {showAllRepos ? "Show Pinned Repos" : "Show All Repos"}
             </Button>
-            <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-              <SelectTrigger className="w-full rounded-full border-white/10 bg-white/[0.03] backdrop-blur sm:w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="latest">Recently updated</SelectItem>
-                <SelectItem value="stars">Most stars</SelectItem>
-              </SelectContent>
-            </Select>
+            {showAllRepos && (
+              <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+                <SelectTrigger className="w-full rounded-full border-white/10 bg-white/[0.03] backdrop-blur sm:w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="latest">Recently updated</SelectItem>
+                  <SelectItem value="stars">Most stars</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </motion.div>
 
@@ -163,7 +248,7 @@ export function Projects() {
 
         {loading && !error && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
+            {Array.from({ length: PINNED_REPOS.length }).map((_, i) => (
               <div
                 key={i}
                 className="rounded-2xl border p-6 backdrop-blur-xl"
@@ -181,13 +266,13 @@ export function Projects() {
           </div>
         )}
 
-        {!loading && !error && filtered.length === 0 && (
+        {!loading && !error && visible.length === 0 && (
           <p className="text-center text-muted-foreground">No projects match this filter.</p>
         )}
 
-        {!loading && !error && filtered.length > 0 && (
+        {!loading && !error && visible.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((repo, i) => (
+            {visible.map((repo, i) => (
               <motion.a
                 key={repo.id}
                 href={repo.html_url}
@@ -248,6 +333,14 @@ export function Projects() {
               </motion.a>
             ))}
           </div>
+        )}
+
+        {!loading && !error && !showAllRepos && pinned.failed.length > 0 && (
+          <p className="mt-6 text-center text-xs text-muted-foreground">
+            Couldn't load {pinned.failed.length} pinned{" "}
+            {pinned.failed.length === 1 ? "repository" : "repositories"}: {pinned.failed.join(", ")}
+            .
+          </p>
         )}
       </div>
     </section>
