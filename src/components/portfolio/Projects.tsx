@@ -48,7 +48,6 @@ export function Projects() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [language, setLanguage] = useState<string>("all");
   const [sort, setSort] = useState<SortKey>("latest");
   const [showAllRepos, setShowAllRepos] = useState(false);
 
@@ -74,12 +73,6 @@ export function Projects() {
     return () => ctrl.abort();
   }, []);
 
-  const languages = useMemo(() => {
-    const set = new Set<string>();
-    repos.forEach((r) => r.language && set.add(r.language));
-    return ["all", ...Array.from(set).sort()];
-  }, [repos]);
-
   const filtered = useMemo(() => {
     let list = repos;
     if (!showAllRepos) {
@@ -93,13 +86,12 @@ export function Projects() {
       ];
       list = list.filter((r) => PINNED_REPOS.includes(r.name));
     }
-    if (language !== "all") list = list.filter((r) => r.language === language);
     list = [...list].sort((a, b) => {
       if (sort === "stars") return b.stargazers_count - a.stargazers_count;
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
     return list;
-  }, [repos, language, sort, showAllRepos]);
+  }, [repos, sort, showAllRepos]);
 
   return (
     <section id="projects" className="relative scroll-mt-28 px-4 py-24">
@@ -136,19 +128,6 @@ export function Projects() {
             >
               {showAllRepos ? "Show Pinned Repos" : "Show All Repos"}
             </Button>
-            <Select value={language} onValueChange={setLanguage}>
-              <SelectTrigger className="w-40 rounded-full border-white/10 bg-white/[0.03] backdrop-blur">
-                <SelectValue placeholder="Language" />
-              </SelectTrigger>
-              <SelectContent>
-                {languages.map((l) => (
-                  <SelectItem key={l} value={l}>
-                    {l === "all" ? "All languages" : l}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <SelectTrigger className="w-40 rounded-full border-white/10 bg-white/[0.03] backdrop-blur">
                 <SelectValue />
