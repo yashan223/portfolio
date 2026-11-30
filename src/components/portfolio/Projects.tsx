@@ -120,16 +120,16 @@ export function Projects() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               variant="outline"
               onClick={() => setShowAllRepos((prev) => !prev)}
-              className="rounded-full border-white/10 bg-white/[0.03] backdrop-blur hover:bg-white/[0.08]"
+              className="w-full rounded-full border-white/10 bg-white/[0.03] backdrop-blur hover:bg-white/[0.08] sm:w-auto"
             >
               {showAllRepos ? "Show Pinned Repos" : "Show All Repos"}
             </Button>
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-              <SelectTrigger className="w-40 rounded-full border-white/10 bg-white/[0.03] backdrop-blur">
+              <SelectTrigger className="w-full rounded-full border-white/10 bg-white/[0.03] backdrop-blur sm:w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
