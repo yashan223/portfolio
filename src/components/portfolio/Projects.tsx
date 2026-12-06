@@ -29,16 +29,6 @@ const API = "https://api.github.com";
 
 const GITHUB_USER = "yashan223";
 
-/**
- * Mirrors the repos pinned on https://github.com/yashan223, in the same order as
- * the profile. GitHub's REST API does not expose pinned items (only the GraphQL
- * API does, and that needs a token), so this list is maintained by hand — update
- * it whenever the pins on the profile change.
- *
- * Entries are `owner/repo` rather than bare names because pins may point at repos
- * owned by another account (see `xoxod33p/ci-cd`), which a
- * `GET /users/{user}/repos` listing can never return.
- */
 const PINNED_REPOS = [
   "yashan223/todayevents",
   "yashan223/media-server-stack",
@@ -76,17 +66,34 @@ interface ViewState {
 
 const idle: ViewState = { status: "idle", repos: [], failed: [], error: null };
 
-/**
- * Fetches each pinned repo individually so the result keeps the profile's pin
- * order, which is not derivable from any repo field (notably not `updated_at`).
- * A pin that 404s or was made private is dropped rather than failing the whole
- * section, and its name is reported back so the UI can say so.
- */
+const RATE_LIMIT_MSG = "GitHub API rate limit exceeded. Please try again later.";
+
+function isRateLimited(res: Response) {
+  return (
+    (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0"
+  );
+}
+
+function gitHubErrorMessage(res: Response) {
+  return isRateLimited(res) ? RATE_LIMIT_MSG : `GitHub API responded ${res.status}`;
+}
+
+function getNextLink(linkHeader: string | null): string | null {
+  if (!linkHeader) return null;
+  const match = linkHeader.match(/<([^>]+)>;\s*rel="next"/);
+  return match ? match[1] : null;
+}
+
 async function fetchPinned(signal: AbortSignal): Promise<Pick<ViewState, "repos" | "failed">> {
+  let rateLimited = false;
+
   const results = await Promise.allSettled(
     PINNED_REPOS.map(async (full) => {
       const res = await fetch(`${API}/repos/${full}`, { signal });
-      if (!res.ok) throw new Error(`${full} (HTTP ${res.status})`);
+      if (!res.ok) {
+        if (isRateLimited(res)) rateLimited = true;
+        throw new Error(`${full} (HTTP ${res.status})`);
+      }
       return (await res.json()) as Repo;
     }),
   );
@@ -101,21 +108,42 @@ async function fetchPinned(signal: AbortSignal): Promise<Pick<ViewState, "repos"
   });
 
   if (repos.length === 0) {
-    throw new Error("Couldn't load any pinned repositories from GitHub");
+    throw new Error(
+      rateLimited ? RATE_LIMIT_MSG : "Couldn't load any pinned repositories from GitHub",
+    );
   }
 
   return { repos, failed };
 }
 
+async function fetchAllRepos(signal: AbortSignal): Promise<Repo[]> {
+  const allRepos: Repo[] = [];
+  let nextUrl: string | null = `${API}/users/${GITHUB_USER}/repos?per_page=100`;
+
+  while (nextUrl) {
+    const res = await fetch(nextUrl, { signal });
+    if (!res.ok) {
+      throw new Error(gitHubErrorMessage(res));
+    }
+    const page = (await res.json()) as Repo[];
+    allRepos.push(...page);
+    nextUrl = getNextLink(res.headers.get("link"));
+  }
+
+  return allRepos.filter((r) => !r.fork);
+}
+
 export function Projects() {
   const [pinned, setPinned] = useState<ViewState>({ ...idle, status: "loading" });
+  const [pinnedAttempt, setPinnedAttempt] = useState(0);
   const [all, setAll] = useState<ViewState>(idle);
+  const [allAttempt, setAllAttempt] = useState(0);
   const [sort, setSort] = useState<SortKey>("latest");
   const [showAllRepos, setShowAllRepos] = useState(false);
 
-  // The pinned list is the default view, so it loads up front.
   useEffect(() => {
     const ctrl = new AbortController();
+    setPinned((prev) => (prev.status === "loading" ? prev : { ...idle, status: "loading" }));
 
     fetchPinned(ctrl.signal)
       .then(({ repos, failed }) => setPinned({ status: "ready", repos, failed, error: null }))
@@ -130,23 +158,16 @@ export function Projects() {
       });
 
     return () => ctrl.abort();
-  }, []);
+  }, [pinnedAttempt]);
 
-  // The full repo list is only fetched the first time it is asked for.
   useEffect(() => {
-    if (!showAllRepos || all.status !== "idle") return;
+    if (allAttempt === 0) return;
 
     const ctrl = new AbortController();
     setAll({ ...idle, status: "loading" });
 
-    fetch(`${API}/users/${GITHUB_USER}/repos?per_page=100`, { signal: ctrl.signal })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`GitHub API responded ${r.status}`);
-        return (await r.json()) as Repo[];
-      })
-      .then((data) =>
-        setAll({ status: "ready", repos: data.filter((r) => !r.fork), failed: [], error: null }),
-      )
+    fetchAllRepos(ctrl.signal)
+      .then((repos) => setAll({ status: "ready", repos, failed: [], error: null }))
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
         setAll({
@@ -158,20 +179,37 @@ export function Projects() {
       });
 
     return () => ctrl.abort();
-  }, [showAllRepos, all.status]);
+  }, [allAttempt]);
+
+  const handleToggleAllRepos = () => {
+    const next = !showAllRepos;
+    setShowAllRepos(next);
+    if (next && (all.status === "idle" || all.status === "error")) {
+      setAllAttempt((n) => n + 1);
+    }
+  };
+
+  const handleRetry = () => {
+    if (showAllRepos) {
+      setAllAttempt((n) => n + 1);
+    } else {
+      setPinnedAttempt((n) => n + 1);
+    }
+  };
 
   const active = showAllRepos ? all : pinned;
-  // "idle" only occurs in the frame after switching to the all-repos view, before its
-  // effect starts the request. Treating it as loading avoids a one-frame flash of the
-  // empty state.
   const loading = active.status === "loading" || active.status === "idle";
   const error = active.status === "error" ? active.error : null;
 
   const visible = useMemo(() => {
-    // Pinned view keeps the profile's pin order, so the sort control is not applied.
     if (!showAllRepos) return pinned.repos;
     return [...all.repos].sort((a, b) => {
-      if (sort === "stars") return b.stargazers_count - a.stargazers_count;
+      if (sort === "stars") {
+        return (
+          b.stargazers_count - a.stargazers_count ||
+          new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+        );
+      }
       return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
     });
   }, [showAllRepos, pinned.repos, all.repos, sort]);
@@ -206,7 +244,7 @@ export function Projects() {
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               variant="outline"
-              onClick={() => setShowAllRepos((prev) => !prev)}
+              onClick={handleToggleAllRepos}
               className="w-full rounded-full border-white/10 bg-white/[0.03] backdrop-blur hover:bg-white/[0.08] sm:w-auto"
             >
               {showAllRepos ? "Show Pinned Repos" : "Show All Repos"}
@@ -239,7 +277,7 @@ export function Projects() {
               variant="outline"
               size="sm"
               className="ml-auto rounded-full"
-              onClick={() => window.location.reload()}
+              onClick={handleRetry}
             >
               Retry
             </Button>
@@ -280,7 +318,7 @@ export function Projects() {
                 rel="noreferrer"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-30px" }}
+                viewport={{ once: true, amount: 0.05 }}
                 transition={{ duration: 0.4, delay: Math.min(i * 0.04, 0.4) }}
                 whileHover={{ y: -4 }}
                 className="group relative flex flex-col overflow-hidden rounded-2xl border p-6 backdrop-blur-xl transition-colors hover:border-white/20"
@@ -298,13 +336,13 @@ export function Projects() {
                 />
 
                 <div className="relative flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <Github className="h-4 w-4 text-white" />
-                    <h4 className="font-semibold tracking-tight transition-colors group-hover:text-primary">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Github className="h-4 w-4 shrink-0 text-white" />
+                    <h4 className="break-words font-semibold tracking-tight transition-colors group-hover:text-primary">
                       {repo.name}
                     </h4>
                   </div>
-                  <ExternalLink className="h-4 w-4 text-white opacity-0 transition-opacity group-hover:opacity-100" />
+                  <ExternalLink className="h-4 w-4 shrink-0 text-white opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
 
                 <p className="relative mt-3 line-clamp-3 flex-1 text-sm text-muted-foreground">
