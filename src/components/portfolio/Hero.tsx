@@ -2,8 +2,6 @@ import { motion } from "framer-motion";
 import { ArrowRight, Download, Github, Linkedin, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-import profilePhotoUrl from "../../pfp/image.jpg";
-
 export function Hero() {
   return (
     <section
@@ -67,7 +65,7 @@ export function Hero() {
 
             <div className="relative mx-auto w-full overflow-hidden rounded-xl shadow-lg">
               <img
-                src={profilePhotoUrl}
+                src="/portfolio.png"
                 alt="Yashan Perera"
                 className="aspect-square w-full object-cover transition-transform duration-500 hover:scale-105"
                 loading="eager"
